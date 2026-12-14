@@ -1,0 +1,30 @@
+name: test
+on: [push, workflow_dispatch]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        module: [test_alu8, test_regfile8, test_sync_fifo, test_uart, test_risc8_top]
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog and Python deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+          pip install --break-system-packages cocotb pytest
+
+      - name: Run ${{ matrix.module }}
+        working-directory: test
+        run: MODULE=${{ matrix.module }} make
+
+      - name: Upload waveforms and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.module }}-results
+          path: |
+            test/sim_build/*.fst
+            test/results.xml

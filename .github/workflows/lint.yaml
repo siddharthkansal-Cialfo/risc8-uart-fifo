@@ -1,0 +1,24 @@
+name: lint
+on: [push, workflow_dispatch]
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog and Verilator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog verilator
+
+      - name: Icarus syntax check
+        working-directory: src
+        run: iverilog -g2012 -Wall -o /tmp/sim.out *.v
+
+      - name: Verilator lint
+        working-directory: src
+        run: |
+          verilator --lint-only -Wall --top-module risc8_top \
+            alu8.v regfile8.v prog_mem.v data_mem.v risc8_core.v \
+            sync_fifo.v uart_tx.v uart_rx.v baud_gen.v risc8_top.v
